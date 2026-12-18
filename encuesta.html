@@ -107,7 +107,6 @@
 <script>
     const surveyForm = document.querySelector("#surveyForm");
     const thanksMessage = document.querySelector("#thanks");
-    const surveyEndpoint = "https://perfiles-y-metales-xela-backend.onrender.com/api/encuesta";
 
     if (surveyForm) {
         surveyForm.addEventListener("submit", async (event) => {
@@ -119,31 +118,27 @@
             }
 
             const formData = new FormData(surveyForm);
+            const value = (name) => String(formData.get(name) || "").trim();
+            // Rocket Club recibe la calificación de 0 a 10: las estrellas (1 a 5) valen el doble.
             const payload = {
-                nombre: formData.get("nombre") || "",
-                email: formData.get("email") || "",
-                producto: formData.get("producto") || "",
-                fecha: formData.get("fecha") || "",
-                calidad: formData.get("calidad") || "",
-                satisfaccion: formData.get("satisfaccion") || "",
-                recomienda: formData.get("recomienda") || "",
-                comentarios: formData.get("comentarios") || "",
+                score: Number(value("calidad")) * 2,
+                comment: value("comentarios"),
+                producto: value("producto"),
+                fecha_compra: value("fecha"),
+                estrellas: Number(value("calidad")),
+                satisfaccion: value("satisfaccion"),
+                recomienda: value("recomienda"),
             };
+            // Con nombre y correo, la respuesta queda ligada al cliente en Satisfacción.
+            if (value("nombre") && value("email")) {
+                payload.customer = { name: value("nombre"), email: value("email") };
+            }
 
             try {
-                const response = await fetch(surveyEndpoint, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                });
-
-                const result = await response.json();
-
-                if (!response.ok || !result.ok) {
-                    throw new Error(result.error || "No se pudo enviar la encuesta.");
+                if (!window.RocketClub) {
+                    throw new Error("No se pudo conectar. Intentá de nuevo en un momento.");
                 }
+                await window.RocketClub.send("survey.response", payload);
 
                 surveyForm.reset();
 
@@ -165,5 +160,7 @@
         });
     }
 </script>
+<!-- Rocket Club Connect: código para pegar de la sucursal La Estrella -->
+<script src="https://rocketclubos.vercel.app/connect.js" data-key="rcp_Iw9dNiXQ126dU50duWgRsQ" defer></script>
 </body>
 </html>
