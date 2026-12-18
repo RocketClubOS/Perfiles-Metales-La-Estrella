@@ -261,7 +261,6 @@
     </footer>
 
     <script>
-        const API_BASE_URL = "https://perfiles-y-metales-xela-backend.onrender.com";
         const clubForm = document.querySelector("#clubForm");
         const clubMessage = document.querySelector("#clubSuccess");
         const welcomePanel = document.querySelector("#welcomePanel");
@@ -316,13 +315,19 @@
                 try {
                     setMessage(clubMessage, "Guardando afiliacion...");
 
-                    await parseJsonResponse(await fetch(`${API_BASE_URL}/api/rewards/enroll`, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                        },
-                        body: JSON.stringify(payload),
-                    }));
+                    if (!window.RocketClub) {
+                        throw new Error("No se pudo conectar. Intentá de nuevo en un momento.");
+                    }
+                    const phoneDigits = String(payload.telefono).replace(/\D/g, "");
+                    await window.RocketClub.send("customer.upsert", {
+                        name: payload.nombre,
+                        phone: payload.telefono,
+                        email: payload.email,
+                        ciudad: payload.ciudad,
+                        tipo_cliente: payload.tipo_cliente,
+                        fecha_nacimiento: payload.fecha_nacimiento,
+                        origen: "Club La Estrella",
+                    }, { externalId: "tel:" + phoneDigits });
 
                     setMessage(clubMessage, "Afiliacion guardada correctamente.");
 
@@ -353,6 +358,8 @@
             });
         }
     </script>
+<!-- Rocket Club Connect: reemplazar esta línea por la que da el panel de Connect -->
+<script src="https://rocketclubos.vercel.app/connect.js" data-key="rcp_PEGAR_CLAVE_AQUI" defer></script>
 </body>
 
 </html>
